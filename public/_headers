@@ -15,3 +15,9 @@
 
 /tfl/*.css
   Cache-Control: no-cache
+
+/airports/data/*
+  Cache-Control: public, max-age=3600
+
+/airports/assets/*
+  Cache-Control: public, max-age=31536000, immutable

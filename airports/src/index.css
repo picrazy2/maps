@@ -1,0 +1,295 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tokens, glass, the sheet, pills, chips and the search field come from
+   /london/styles.css, which index.html links first. This file adds only what
+   that sheet has no equivalent for. */
+:root {
+  /* This app is far denser than /london, with a lot of text under 13px, where
+     --ink-muted is too faint to read. Same hue, more of it. */
+  --ink-secondary: rgba(60, 60, 67, 0.82);
+  --card: var(--surface-1);
+  --field: color-mix(in srgb, var(--ink) 7%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+  --thumb: var(--surface-1);
+  --popover: var(--surface-1);
+
+  /* --accent as text: the fill blue is under 4.5:1 on white. */
+  --accent-text: #0060df;
+  --positive: #1b7a34;
+  --negative-text: #c9141c;
+  --warning: #8f5200;
+  --mark: #c56a00;
+
+  /* Categorical series. Chosen per theme, not flipped: neighbours stay apart
+     for colour-blind readers and each holds up against its own card. */
+  --cat-0: #257de0;
+  --cat-1: #e0601c;
+  --cat-2: #00a07f;
+  --cat-3: #c58700;
+  --cat-4: #dc5f95;
+  --cat-5: #008a17;
+  --cat-6: #6a4ce2;
+  --cat-7: #ec4647;
+  --cat-8: #0a9cc4;
+  --cat-9: #6b7280;
+  --cat-other: #a9adb8;
+}
+:root[data-theme="dark"] {
+  --ink-secondary: rgba(235, 235, 245, 0.74);
+  --card: color-mix(in srgb, var(--surface-2) 80%, transparent);
+  --thumb: #636366;
+
+  --accent-text: #6cb4ff;
+  --positive: #30d158;
+  --negative-text: #ff7b72;
+  --warning: #ffb340;
+  --mark: #ffb340;
+
+  --cat-0: #4a9cf5;
+  --cat-1: #e76624;
+  --cat-2: #00a888;
+  --cat-3: #d28e05;
+  --cat-4: #e24d8b;
+  --cat-5: #0aac23;
+  --cat-6: #9887ef;
+  --cat-7: #eb6263;
+  --cat-8: #1ba6c4;
+  --cat-9: #98a0ad;
+  --cat-other: #6f7685;
+}
+
+* { border-color: var(--separator); }
+#root { height: 100%; }
+.map { position: fixed; inset: 0; background: var(--surface-2); }
+
+/* ── Layout: sidebar, place card, key, timeline ───────────────────────────── */
+.sheet-body { overscroll-behavior: contain; }
+.detail-card, .timeline-card { position: fixed; z-index: 31; }
+.detail-card {
+  display: flex;
+  flex-direction: column;
+  left: 16px;
+  top: 16px;
+  width: var(--panel-w);
+  max-height: calc(100dvh - 32px);
+  border-radius: var(--r-lg);
+  padding: 14px 0 0;
+  overflow: hidden;
+}
+.timeline-card {
+  z-index: 20;
+  left: calc(var(--panel-w) + 32px);
+  bottom: 16px;
+  width: min(560px, calc(100vw - var(--panel-w) - 32px - 60px));
+  border-radius: var(--r-md);
+  padding: 10px 16px;
+}
+@media (min-width: 760px) {
+  .sheet { height: calc(100dvh - 32px); }
+  .sheet .sheet-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 14px;
+  }
+  /* Too narrow for a second card beside the sidebar: it covers it instead, so
+     it has to be opaque enough not to read as two lists at once. */
+  .detail-card { background: var(--popover); }
+  .mapcard.key-card { width: 226px; padding: 14px 16px; z-index: 20; }
+}
+@media (min-width: 1120px) {
+  .detail-card {
+    left: calc(var(--panel-w) + 32px);
+    width: 340px;
+    /* Clears the timeline underneath. */
+    max-height: calc(100dvh - 32px - 100px);
+    background: var(--glass-thick);
+  }
+}
+
+/* ── Components ────────────────────────────────────────────────────────────── */
+.icon-fill { fill: currentColor; }
+.eyebrow { font-size: 13px; font-weight: 600; color: var(--ink); }
+
+.segmented {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 34px;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--field);
+}
+.segmented.small { height: 28px; padding: 2px; }
+.segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  border-radius: var(--r-full);
+  background: var(--thumb);
+  box-shadow: var(--shadow-1), 0 1px 4px rgba(0, 0, 0, 0.1);
+  transition: transform 260ms var(--ease-out);
+}
+.segmented.small .segmented-thumb { top: 2px; bottom: 2px; left: 2px; }
+.segmented button {
+  position: relative;
+  height: 100%;
+  padding: 0 10px;
+  border-radius: var(--r-full);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink-secondary);
+}
+.segmented.small button { padding: 0 9px; font-size: 12.5px; }
+.segmented button[aria-checked="true"] { color: var(--ink); font-weight: 600; }
+
+.capsule {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: var(--r-full);
+  background: var(--field);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  flex: none;
+}
+.capsule[aria-pressed="true"] { background: var(--accent-press); color: var(--ink-on-accent); }
+:root[data-theme="dark"] .capsule[aria-pressed="true"] { background: #0a74e0; }
+.capsule.small { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.capsule select {
+  appearance: none;
+  -webkit-appearance: none;
+  background: none;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  /* iOS zooms the page into any focused control under 16px. */
+  color: inherit;
+  padding: 0 22px 0 12px;
+  height: 100%;
+}
+.capsule select option { background: var(--surface-1); color: var(--ink); }
+
+.search.compact { height: 38px; border-radius: 12px; }
+.search.compact input { font-size: 16px; }
+
+/* Popovers sit on glass that already blurs, and a nested backdrop-filter sees
+   only its parent, so they are opaque instead of a second pane of glass. */
+.popover {
+  position: absolute;
+  z-index: 45;
+  border-radius: var(--r-sm);
+  padding: 6px;
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-3);
+  animation: menu-in 180ms var(--ease-out) both;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: var(--r-xs);
+  text-align: left;
+  font-size: 14px;
+}
+.option:hover { background: var(--hover); }
+.option[aria-pressed="true"] { background: var(--accent-soft); }
+
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: left;
+}
+.rank-row:hover { background: var(--hover); }
+.rank-row[aria-pressed="true"] { background: var(--accent-soft); }
+.bar { display: flex; height: 5px; margin-top: 4px; border-radius: 3px; overflow: hidden; background: var(--field); }
+
+.notice { border-radius: var(--r-xs); padding: 8px 10px; font-size: 13px; line-height: 1.4; }
+.notice.warn { color: var(--warning); background: color-mix(in srgb, var(--warning) 11%, transparent); }
+.notice.good { color: var(--positive); background: color-mix(in srgb, var(--positive) 11%, transparent); }
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.32);
+  animation: fade-in 180ms var(--ease-out) both;
+}
+:root[data-theme="dark"] .scrim { background: rgba(0, 0, 0, 0.55); }
+.dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: var(--r-lg);
+  background: var(--popover);
+}
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ── Range input as a scrub track ──────────────────────────────────────────── */
+input[type="range"].scrub {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  background: transparent;
+  height: 24px;
+  cursor: pointer;
+}
+input[type="range"].scrub:focus-visible { box-shadow: none; }
+input[type="range"].scrub:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 1.5px var(--accent); }
+input[type="range"].scrub::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+input[type="range"].scrub::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+}
+input[type="range"].scrub::-moz-range-track { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+input[type="range"].scrub::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+}
+
+/* ── MapLibre ──────────────────────────────────────────────────────────────── */
+.maplibregl-popup { z-index: 15; pointer-events: none; }
+.maplibregl-popup-content {
+  background: var(--popover);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-3);
+  padding: 9px 13px 10px;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+.maplibregl-popup-tip { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+/* Faded out is not enough: its rows would still take keyboard focus. */
+.key-card { transition: transform 380ms var(--ease-spring), opacity 200ms var(--ease-out), visibility 200ms; }
+.key-card.is-hidden { visibility: hidden; }

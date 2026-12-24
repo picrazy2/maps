@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler pages dev",
+    "airports": "npm --prefix airports run build",
     "data": "python pipeline/build.py && bash pipeline/tiles.sh",
     "tfl": "node pipeline/tfl/collect.mjs",
     "tfl:network": "python3 pipeline/tfl/fetch_tfl.py && pipeline/raw/tfl/.venv/bin/python pipeline/tfl/build_network.py"

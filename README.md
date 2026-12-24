@@ -82,7 +82,37 @@ cd ../../..
 TFL_APP_KEY=... npm run tfl:network
 ```
 
-### Local dev
+## /airports
+
+Every major airport sized by passengers, playable year by year from 1993: airports, cities or
+countries; passengers, international, cargo or movements; plus OAG's monthly seat capacity.
+
+Unlike the other maps this one has a build. The source is in `airports/` (Vite, React, Tailwind,
+MapLibre) and the **built output is committed** to `public/airports/`, because Pages runs no build
+step. After changing anything in `airports/`:
+
+```bash
+npm --prefix airports ci        # first time
+npm run airports                # type-checks, then rewrites public/airports/
+```
+
+Commit both folders together. Don't edit `public/airports/` by hand: each build empties it.
+`npm --prefix airports run dev` serves it with hot reload at `/airports/`.
+
+Tokens, glass, sheet and pill styles come from `public/london/styles.css`, linked at runtime as
+`/tfl` does, so a change there reaches this page without a rebuild. `airports/src/index.css` adds
+what it lacks, and `airports/src/lib/theme.ts` holds the colours MapLibre draws with.
+
+| Data (`airports/public/data/`) | Contents |
+|------|--------|
+| `dataset.json` | Annual series per airport, with the source of every figure |
+| `seats.json` | OAG monthly scheduled seats |
+| `countries.geojson`, `outlines.json` | Country polygons; OpenStreetMap airport footprints |
+
+These are produced by the pipeline in [picrazy2/airports](https://github.com/picrazy2/airports),
+which also documents every source. To refresh, copy its `public/data/` files here and rebuild.
+
+## Local dev
 
 ```bash
 printf "GOOGLE_MAPS_KEY=...\nTFL_ADMIN_TOKEN=...\n" > .dev.vars
