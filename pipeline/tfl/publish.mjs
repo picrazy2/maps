@@ -20,7 +20,7 @@ if (!token && existsSync(prodToken)) token = readFileSync(prodToken, "utf8").tri
 if (!token) throw new Error("TFL_ADMIN_TOKEN is not set");
 
 async function call(path, init = {}) {
-  const res = await fetch(`${base}/tfl/api/${path}`, {
+  const res = await fetch(`${base}/tfl/upload/${path}`, {
     ...init,
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
   });
