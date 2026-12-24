@@ -1,5 +1,5 @@
-// Who may change TfL data: the upload script's bearer token, or a Google account signed in through
-// the same Supabase project as flightlog, whose email is listed in TFL_EDITOR_EMAILS.
+// The upload script changes TfL data with a bearer token. Editing in the browser goes through
+// /tfl/owner instead, behind Google sign-in.
 const sameToken = (a, b) => {
   if (!a || !b || a.length !== b.length) return false;
   let diff = 0;
@@ -7,18 +7,16 @@ const sameToken = (a, b) => {
   return diff === 0;
 };
 
-export async function authorised(request, env) {
+export function authorised(request, env) {
   const token = (request.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
-  if (!token) return false;
-  if (sameToken(token, env.TFL_ADMIN_TOKEN)) return true;
-  const allowed = (env.TFL_EDITOR_EMAILS ?? "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
-  if (!allowed.length) return false;
-  const res = await fetch(`${env.TFL_SUPABASE_URL}/auth/v1/user`, {
-    headers: { apikey: env.TFL_SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` },
-  });
-  if (!res.ok) return false;
-  const user = await res.json();
-  return allowed.includes(String(user.email ?? "").toLowerCase());
+  return sameToken(token, env.TFL_ADMIN_TOKEN);
+}
+
+export async function saveOverrides(request, env) {
+  const overrides = await request.json().catch(() => null);
+  if (typeof overrides !== "object" || overrides === null || Array.isArray(overrides)) return json({ error: "expected an object" }, 400);
+  await env.TFL.put("overrides", JSON.stringify(overrides));
+  return json({ ok: true });
 }
 
 export const json = (body, status = 200, cache = "no-store") =>

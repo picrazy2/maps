@@ -8,7 +8,7 @@ export async function onRequestGet({ env }) {
 
 // Merges by id. TfL only keeps eight weeks, so older journeys must survive each upload.
 export async function onRequestPost({ request, env }) {
-  if (!(await authorised(request, env))) return denied();
+  if (!authorised(request, env)) return denied();
   const incoming = await request.json();
   if (!Array.isArray(incoming)) return json({ error: "expected an array of journeys" }, 400);
   const byId = new Map(((await env.TFL.get("journeys", "json")) ?? []).map((j) => [j.id, j]));

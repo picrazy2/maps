@@ -54,7 +54,7 @@ touch-out pairs split a charged journey into the trains actually taken; each is 
 stopping patterns and ranked by how well it fits the touch times. Bus rows hold only a route number
 and boarding time, so buses are listed but not mapped.
 
-Editing a route needs Google sign-in through flightlog's Supabase project, with the email listed in
+Editing a route needs Google sign-in through Cloudflare Access (`/tfl/owner`), with the email listed in
 the `TFL_EDITOR_EMAILS` secret (comma-separated). The upload script uses `TFL_ADMIN_TOKEN`.
 `https://maps.akguo.com/tfl/` must be in that project's Auth redirect URLs.
 

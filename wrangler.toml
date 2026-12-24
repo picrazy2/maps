@@ -12,8 +12,9 @@ pages_build_output_dir = "public"
 # TFL_ADMIN_TOKEN (upload script) or a Google account in TFL_EDITOR_EMAILS can change them.
 # Set both with `wrangler pages secret put`; locally in .dev.vars.
 [vars]
-TFL_SUPABASE_URL = "https://ihkybryikwlkppqpfnly.supabase.co"
-TFL_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imloa3licnlpa3dsa3BwcXBmbmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2OTEzMjQsImV4cCI6MjA5MDI2NzMyNH0.9ajw5k9zx4tUwrKZhyOgdJQ7JqLCjL9Fw3w9lTCXtZk"
+# Cloudflare Access app "maps tfl editing", covering /tfl/owner
+ACCESS_TEAM_DOMAIN = "yellow-tooth-162a.cloudflareaccess.com"
+ACCESS_AUD = "02c86b645ebb62fd320714cfe58e86680b3ecc5999cd104c585304a6e84af340"
 
 [[kv_namespaces]]
 binding = "TFL"

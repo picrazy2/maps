@@ -3,12 +3,6 @@ import { Sheet } from "/london/sheet.js";
 import { buildNetwork, legKey, legsOf, odKey, resolveStation, routeLeg, summarize, weekOf } from "./routing.js?v=20261107";
 
 const OFM = "https://tiles.openfreemap.org/styles";
-// The flightlog Supabase project, used only for Google sign-in. The anon key is public by design.
-const SUPABASE_URL = "https://ihkybryikwlkppqpfnly.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imloa3licnlpa3dsa3BwcXBmbmx5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2OTEzMjQsImV4cCI6MjA5MDI2NzMyNH0.9ajw5k9zx4tUwrKZhyOgdJQ7JqLCjL9Fw3w9lTCXtZk";
-const auth = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-}).auth;
 
 const BOUNDS_FALLBACK = [-0.55, 51.25, 0.3, 51.7];
 // Read before the map writes its own position into the URL.
@@ -26,7 +20,7 @@ const state = {
   net: null, journeys: null, overrides: {}, cache: new Map(), meta: new Map(),
   filter: {}, summary: null, views: {}, tab: "overview", selected: null,
   byLine: true, network: lsGet(NETWORK_KEY) === "1",
-  accessToken: null, email: null, editor: false,
+  email: null,
   theme: document.documentElement.dataset.theme,
 };
 
@@ -360,8 +354,7 @@ function renderJourneys() {
 
 function authControls() {
   if (!state.email) return `<div class="actions"><button id="sign-in" class="action pressable">Sign in with Google to edit routes</button></div>`;
-  const note = state.editor ? `Signed in as ${esc(state.email)}.` : `${esc(state.email)} can't edit routes.`;
-  return `<p class="note">${note}</p><div class="actions"><button id="sign-out" class="action pressable">Sign out</button></div>`;
+  return `<p class="note">Signed in as ${esc(state.email)}.</p><div class="actions"><button id="sign-out" class="action pressable">Sign out</button></div>`;
 }
 
 function routedLegs(j) {
@@ -390,7 +383,7 @@ function renderJourney(id) {
     const heading = `<div class="section-title">${esc(leg.from.label)} → ${esc(leg.to.label)}
       <span class="aside tnum">${leg.observed !== null ? `${leg.observed} min touch to touch` : ""}</span></div>`;
     const none = `<div class="empty">Couldn't match these stations to the network.</div>`;
-    if (!state.editor) {
+    if (!state.email) {
       return `<div class="section">${heading}${routed.chosen ? `<div class="group"><div class="row no-glyph route-opt">${routeSummary(routed.chosen)}</div></div>` : none}
         ${routed.source === "manual" ? `<p class="note"><span class="badge">Edited</span> Route set by hand.</p>` : ""}</div>`;
     }
@@ -412,9 +405,9 @@ function renderJourney(id) {
       <div class="card-title">${esc(resolveLabel(j.from))} → ${esc(resolveLabel(j.to))}</div>
       <div class="card-sub tnum">${fmtLongDay(j.date)}, ${esc(j.start)}–${esc(j.end ?? "?")} · ${money(j.fare)}${j.capped ? " (capped)" : ""}</div>
     </div><button class="close pressable" id="close-journey" aria-label="Back to journeys">${icon("xmark", "icon icon-sm")}</button></div>
-    ${state.editor ? `<label class="tfl-check"><input type="checkbox" id="apply-all" checked> Apply my change to every trip between these stations</label>` : ""}
+    ${state.email ? `<label class="tfl-check"><input type="checkbox" id="apply-all" checked> Apply my change to every trip between these stations</label>` : ""}
     ${blocks}
-    ${state.editor ? `<datalist id="stop-names">${stops}</datalist>` : authControls()}`;
+    ${state.email ? `<datalist id="stop-names">${stops}</datalist>` : authControls()}`;
 }
 
 function renderHead() {
@@ -448,23 +441,19 @@ function render() {
 }
 
 // ── Sign-in and editing ─────────────────────────────────────────────────────
-async function setSession(session) {
-  state.accessToken = session?.access_token ?? null;
-  state.email = session?.user?.email ?? null;
-  state.editor = false;
-  if (state.accessToken) {
-    const res = await fetch("/tfl/api/me", { headers: { Authorization: `Bearer ${state.accessToken}` } }).catch(() => null);
-    state.editor = Boolean(res?.ok && (await res.json()).editor);
-  }
-  if (state.net) renderBody();
+// Signed out, Access answers with a redirect to its sign-in page, which counts as "not signed in".
+async function loadSession() {
+  const res = await fetch("/tfl/owner/me", { redirect: "manual" }).catch(() => null);
+  state.email = res?.ok ? (await res.json()).email : null;
+  if (state.email && state.net) renderBody();
 }
 
 async function saveOverrides() {
   recompute();
   refreshMap();
-  const res = await fetch("/tfl/api/overrides", {
+  const res = await fetch("/tfl/owner/overrides", {
     method: "PUT",
-    headers: { Authorization: `Bearer ${state.accessToken}`, "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(state.overrides),
   }).catch(() => null);
   toast(res?.ok ? "Saved" : "Couldn't save that change");
@@ -589,10 +578,10 @@ $("#sheet-body").addEventListener("click", (e) => {
   const clear = t.closest("[data-clear]")?.dataset.clear;
   if (clear !== undefined) return setOverride(Number(clear), null);
   if (t.closest("#sign-in")) {
-    auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+    location.assign("/tfl/owner/login");
     return;
   }
-  if (t.closest("#sign-out")) auth.signOut();
+  if (t.closest("#sign-out")) location.assign("/cdn-cgi/access/logout");
 });
 
 $("#sheet-body").addEventListener("submit", (e) => {
@@ -682,6 +671,6 @@ async function boot() {
   if (styleReady) addLayers();
   render();
   if (state.journeys.length && !OPENED_AT_POSITION) fitAll();
-  auth.onAuthStateChange((_event, session) => { setSession(session); });
+  loadSession();
 }
 boot();
